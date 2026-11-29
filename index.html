@@ -339,4 +339,17 @@ fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.
 .finally(()=>{b.disabled=false;b.textContent='Отправить заявку'})}
 fetch('prices.json?'+Date.now()).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j||!j.groups||!j.groups.length)return;const a=[];j.groups.forEach(g=>{a.push('#'+g.name);g.items.forEach(x=>a.push([x.name,x.c,x.t,x.id].join('|')))});render(a.join('\n'));draw();if(j.updated)$('upd').textContent='Цены обновлены: '+j.updated}).catch(()=>{});
 function tick(){try{$('clk').textContent=new Date().toLocaleString('ru-RU',{timeZone:'Asia/Vladivostok',weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){}}tick();setInterval(tick,1000);
-</script></body></html>
+</script><style id="photo-copy-protection">
+img { -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-user-select: none; user-select: none; }
+</style>
+<script>
+(function(){
+  function isPhoto(e){return e.target instanceof Element && !!e.target.closest('img');}
+  document.addEventListener('contextmenu',function(e){if(isPhoto(e))e.preventDefault();},true);
+  document.addEventListener('dragstart',function(e){if(isPhoto(e))e.preventDefault();},true);
+  function protectImages(root){if(root instanceof HTMLImageElement)root.draggable=false;if(root.querySelectorAll)root.querySelectorAll('img').forEach(function(img){img.draggable=false;});}
+  protectImages(document);
+  new MutationObserver(function(records){records.forEach(function(record){record.addedNodes.forEach(protectImages);});}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>
