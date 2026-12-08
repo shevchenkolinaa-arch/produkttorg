@@ -39,7 +39,7 @@ export default {
 
     const msg = typeof payload.text === 'string' ? payload.text.trim() : '';
     const phone = typeof payload.phone === 'string' ? payload.phone.trim() : '';
-    if (!msg || msg.length > 3900 || !/^\\+?[0-9 ()-]{7,24}$/.test(phone))
+    if (!msg || msg.length > 3900 || !/^\+?[0-9 ()-]{7,24}$/.test(phone))
       return reply(422, { ok: false, error: 'invalid_order' });
 
     try {
