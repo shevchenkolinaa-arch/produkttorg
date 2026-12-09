@@ -380,7 +380,7 @@ const NEW_PRODUCT_PHOTOS={
 "фарш индейки 500 гр":"images/seo-turkey-mince.webp",
 "фарш куриный 400 гр":"images/seo-chicken-mince.webp"
 };
-function normalProductName(n){return n.toLowerCase().replace(/ё/g,'е').replace(/\\s+/g,' ').trim()}
+function normalProductName(n){return n.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim()}
 function legacyProductPhoto(n){const k=PRODUCT_PHOTOS[normalProductName(n)];return k?'images/product-'+String(k).padStart(3,'0')+'.webp':''}
 function productPhoto(n){return NEW_PRODUCT_PHOTOS[normalProductName(n)]||legacyProductPhoto(n)}
 function productImageFallback(img,name){const old=legacyProductPhoto(name);if(old&&img.getAttribute('src')!==old){img.onerror=function(){this.parentNode.classList.remove('has-photo');this.remove()};img.src=old}else{img.parentNode.classList.remove('has-photo');img.remove()}}
