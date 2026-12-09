@@ -74,8 +74,8 @@ export default {
     const number = order ? Number(order.id) : null;
     const displayedNumber = number === null ? null : String(number).padStart(6, '0');
     const notification = displayedNumber
-      ? '🔔 НОВЫЙ ЗАКАЗ №' + displayedNumber + '\\nЗаказ по счёту: ' + number + '\\n\\n' + msg
-      : '🔔 НОВЫЙ ЗАКАЗ (без номера: база временно недоступна)\\n\\n' + msg;
+      ? '🔔 НОВЫЙ ЗАКАЗ №' + displayedNumber + '\nЗаказ по счёту: ' + number + '\n\n' + msg
+      : '🔔 НОВЫЙ ЗАКАЗ (без номера: база временно недоступна)\n\n' + msg;
     try {
       const response = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
         method: 'POST',
