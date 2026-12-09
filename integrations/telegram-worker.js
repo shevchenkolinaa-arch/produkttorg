@@ -75,7 +75,7 @@ export default {
     const number = Number(order.id);
     const displayedNumber = String(number).padStart(6, '0');
     const notification = '🔔 НОВЫЙ ЗАКАЗ №' + displayedNumber +
-      '\nЗаказ по счёту: ' + number + '\n\\n' + msg;
+      '\nЗаказ по счёту: ' + number + '\n\n' + msg;
     try {
       const response = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
         method: 'POST',
