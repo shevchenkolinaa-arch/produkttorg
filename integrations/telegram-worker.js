@@ -26,7 +26,7 @@ export default {
     if (origin && origin !== SITE_ORIGIN) return reply(403, { ok: false, error: 'origin_not_allowed' });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
     if (request.method !== 'POST') return reply(405, { ok: false, error: 'method_not_allowed' });
-    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.DB) {
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
       return reply(503, { ok: false, error: 'not_configured' });
     }
 
@@ -53,29 +53,29 @@ export default {
       return reply(422, { ok: false, error: 'invalid_request_id' });
     }
 
-    let order;
+    // INSERT OR IGNORE and SELECT are widely supported in D1.
+    // Order reception must not fail just because D1 is temporarily unavailable.
+    let order = null;
     try {
-      order = await env.DB.prepare(
-        'INSERT INTO orders (request_id) VALUES (?) ON CONFLICT(request_id) DO NOTHING RETURNING id, delivery_status'
-      ).bind(requestId).first();
-      if (!order) {
-        order = await env.DB.prepare('SELECT id, delivery_status FROM orders WHERE request_id = ?')
-          .bind(requestId).first();
-      }
-      if (!order) throw Error('order_not_found');
+      if (!env.DB) throw new Error('DB binding unavailable');
+      await env.DB.prepare('INSERT OR IGNORE INTO orders (request_id) VALUES (?)')
+        .bind(requestId).run();
+      order = await env.DB.prepare('SELECT id, delivery_status FROM orders WHERE request_id = ?')
+        .bind(requestId).first();
+      if (!order) throw new Error('D1 did not return order');
     } catch (error) {
-      console.error('D1 order insert failed', String(error));
-      return reply(503, { ok: false, error: 'order_storage_unavailable' });
+      console.error('D1 failed; sending order without number:', String(error));
     }
 
-    if (order.delivery_status === 'sent') {
+    if (order && order.delivery_status === 'sent') {
       return reply(200, { ok: true, order_number: Number(order.id), already_sent: true });
     }
 
-    const number = Number(order.id);
-    const displayedNumber = String(number).padStart(6, '0');
-    const notification = '🔔 НОВЫЙ ЗАКАЗ №' + displayedNumber +
-      '\nЗаказ по счёту: ' + number + '\n\n' + msg;
+    const number = order ? Number(order.id) : null;
+    const displayedNumber = number === null ? null : String(number).padStart(6, '0');
+    const notification = displayedNumber
+      ? '🔔 НОВЫЙ ЗАКАЗ №' + displayedNumber + '\\nЗаказ по счёту: ' + number + '\\n\\n' + msg
+      : '🔔 НОВЫЙ ЗАКАЗ (без номера: база временно недоступна)\\n\\n' + msg;
     try {
       const response = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
         method: 'POST',
@@ -92,14 +92,14 @@ export default {
         return reply(502, { ok: false, error: 'telegram_delivery_failed' });
       }
       try {
-        await env.DB.prepare("UPDATE orders SET delivery_status = 'sent', delivered_at = CURRENT_TIMESTAMP WHERE id = ?")
+        if (number !== null) await env.DB.prepare("UPDATE orders SET delivery_status = 'sent', delivered_at = CURRENT_TIMESTAMP WHERE id = ?")
           .bind(number).run();
       } catch (error) {
         // Telegram уже подтвердил приём. Не выдаём ошибку покупателю,
         // иначе он повторит заказ. Сохраняем номер в ответе и пишем в журнал.
         console.error('D1 status update failed after Telegram delivery', number, String(error));
       }
-      return reply(200, { ok: true, order_number: number });
+      return reply(200, { ok: true, ...(number === null ? {} : { order_number: number }) });
     } catch (error) {
       console.error('Telegram upstream error', String(error));
       return reply(502, { ok: false, error: 'telegram_unavailable' });
