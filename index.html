@@ -497,8 +497,10 @@ const msg=x.join('\n');
 if(!HOOK||via=='wa')goal('order_wa');
 if(!HOOK||via=='wa')return location.href='https://wa.me/79244000808?text='+encodeURIComponent(msg);
 const b=$('sb');b.disabled=true;b.textContent='Отправляем…';
-fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:msg,phone:ph,address:ad,total:t})})
-.then(r=>{if(!r.ok)throw 0;goal('order_sent');Object.keys(Q).forEach(k=>delete Q[k]);draw();$('cart').style.display='none';alert('Заявка отправлена! Менеджер свяжется с вами.')})
+// Повторная попытка отправки сохраняет тот же номер заказа на сервере.
+window.pendingOrderRequestId=window.pendingOrderRequestId||(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'_'+Math.random().toString(36).slice(2));
+fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:msg,phone:ph,address:ad,total:t,request_id:window.pendingOrderRequestId})})
+.then(async r=>{const data=await r.json().catch(()=>({}));if(!r.ok||data.ok!==true)throw new Error(data.error||'delivery_failed');goal('order_sent');window.pendingOrderRequestId=null;Object.keys(Q).forEach(k=>delete Q[k]);draw();$('cart').style.display='none';alert(data.order_number?'Заказ №'+String(data.order_number).padStart(6,'0')+' отправлен! Менеджер свяжется с вами.':'Заявка отправлена! Менеджер свяжется с вами.')})
 .catch(()=>alert('Не удалось отправить заявку. Нажмите «Написать в WhatsApp» или позвоните нам.'))
 .finally(()=>{b.disabled=false;b.textContent='Отправить заявку'})}
 fetch('prices.json?'+Date.now()).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j||!j.groups||!j.groups.length)return;const a=[];j.groups.forEach(g=>{a.push('#'+g.name);g.items.forEach(x=>a.push([x.name,x.c,x.t,x.id].join('|')))});render(a.join('\n'));draw();if(j.updated)$('upd').textContent='Цены обновлены: '+j.updated}).catch(()=>{});
